@@ -1,0 +1,42 @@
+Vagrant.configure("2") do |config|
+
+  machines = [
+    {
+      name: "manager01",
+      hostname: "man01",
+      ip: "192.168.56.20",
+      vb_name: "manager",
+      script: "./manager.sh"
+    },
+    {
+      name: "worker01",
+      hostname: "work01",
+      ip: "192.168.56.21",
+      vb_name: "work1",
+      script: "./worker.sh"
+    },
+    {
+      name: "worker02",
+      hostname: "work02",
+      ip: "192.168.56.22",
+      vb_name: "work2",
+      script: "./worker.sh"
+    }
+  ]
+
+  machines.each do |machine|
+    config.vm.define machine[:name] do |vm|
+      vm.vm.box = "ubuntu/focal64"
+      vm.vm.hostname = machine[:hostname]
+      vm.vm.network "private_network", ip: machine[:ip]
+      vm.vm.synced_folder ".", "/home/vagrant/app"
+      vm.vm.provision "shell", path: machine[:script]
+
+      vm.vm.provider "virtualbox" do |vb|
+        vb.name = machine[:vb_name]
+        vb.memory = 2048
+        vb.cpus = 1
+      end
+    end
+  end
+end

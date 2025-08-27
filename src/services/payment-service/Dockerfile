@@ -1,0 +1,24 @@
+FROM openjdk:8-jdk-alpine AS builder
+
+WORKDIR /app
+COPY mvnw .
+COPY pom.xml .
+COPY .mvn/ .mvn/
+
+RUN ./mvnw dependency:go-offline
+
+COPY src ./src
+
+RUN ./mvnw clean package -DskipTests
+
+FROM openjdk:8-jdk-alpine
+
+WORKDIR /app
+
+RUN apk add --no-cache bash
+
+COPY --from=builder /app/target/*.jar app.jar
+COPY wait-for-it.sh ./wait-for-it.sh
+RUN chmod +x ./wait-for-it.sh
+
+ENTRYPOINT ["sh", "-c", "./wait-for-it.sh $POSTGRES_HOST:$POSTGRES_PORT -- java -jar app.jar"]
